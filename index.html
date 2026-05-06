@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Журнал оценок</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header><h1>Онлайн-журнал оценок</h1></header>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('t1')">Загрузка</button>
+        <button class="tab-btn" onclick="openTab('t2')">Редактор</button>
+        <button class="tab-btn" onclick="openTab('t3')">Статистика</button>
+        <button class="tab-btn" onclick="openTab('t4')">Графики</button>
+        <button class="tab-btn" onclick="openTab('t5')">Помощь</button>
+        <button class="tab-btn" onclick="openTab('t6')">О разработчике</button>
+    </div>
+
+    <!-- 1. Загрузка -->
+    <div id="t1" class="tab-content active">
+        <h2>Импорт данных из файла</h2>
+        <p style="color:#64748b; margin:8px 0 16px;">Поддерживаются форматы: .csv, .txt, .xlsx<br>Первый столбец — ФИО, второй — класс, остальные — предметы</p>
+        <input type="file" id="fileInput" accept=".csv,.txt,.xlsx">
+        <button class="btn-blue" onclick="loadFile()">Загрузить файл</button>
+        <button class="btn-yellow" onclick="clearUpload()">Очистить</button>
+        
+        <h3 style="margin-top:20px;">Предпросмотр</h3>
+        <div style="max-height:400px; overflow:auto; border:1px solid #e2e8f0; border-radius:8px;">
+            <table id="previewTable">
+                <tbody id="previewBody"><tr><td colspan="10" style="color:#94a3b8; text-align:center; padding:20px;">Загрузите файл для просмотра данных</td></tr></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. Редактор -->
+    <div id="t2" class="tab-content">
+        <h2>Редактирование журнала</h2>
+        <input type="text" id="search" placeholder="Поиск по ФИО" oninput="renderEditorTable()" style="max-width:320px; margin-bottom:12px;">
+        
+        <div style="max-height:320px; overflow:auto; margin-bottom:16px; border:1px solid #e2e8f0; border-radius:8px;">
+            <table id="editorTable">
+                <tbody id="editorBody"><tr><td colspan="10" style="color:#94a3b8; text-align:center; padding:20px;">Нет записей</td></tr></tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>Добавить / Изменить</h3>
+            <div class="form-row">
+                <div style="flex:2;"><label>ФИО *</label><input type="text" id="fio"></div>
+                <div><label>Класс *</label><input type="text" id="cls" placeholder="Например: 9А"></div>
+            </div>
+            <div id="dynamicGrades" class="form-row"></div>
+            <div style="margin-top:12px; display: flex; gap: 10px; flex-wrap: wrap;">
+                <button class="btn-green" onclick="saveStudent()">Сохранить запись</button>
+                <button class="btn-yellow" onclick="clearForm()">Очистить форму</button>
+                <button class="btn-blue" onclick="exportCSV()">Экспорт в CSV</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Статистика (таблица) -->
+    <div id="t3" class="tab-content">
+        <h2>Аналитическая статистика</h2>
+        <div id="statsOutput" class="grid"><p style="color:#94a3b8">Загрузите данные для расчёта статистики</p></div>
+    </div>
+
+    <!-- 4. Графики -->
+    <div id="t4" class="tab-content">
+        <h2>Визуализация данных</h2>
+        <div id="chartsOutput" class="grid"><p style="color:#94a3b8">Загрузите данные для построения графиков</p></div>
+    </div>
+
+    <!-- 5. Помощь -->
+    <div id="t5" class="tab-content">
+        <h2>Справка по работе</h2>
+        <div class="grid">
+            <div class="card"><h3>Загрузка</h3>Выберите файл `.csv`, `.txt` или `.xlsx`. Приложение автоматически определит все предметы из заголовков. Первый столбец — ФИО, второй — класс, остальные — оценки.</div>
+            <div class="card"><h3>Редактор</h3>Добавляйте или изменяйте записи вручную. Поле «Класс» текстовое. Форма автоматически подстраивается под количество предметов. Можно сохранить изменения или экспортировать журнал в CSV.</div>
+            <div class="card"><h3>Статистика</h3>Отображается общая сводка и детализация по каждому классу. Для каждого предмета указаны: средняя оценка, медиана, а также количество и процент учеников с оценками 2, 3, 4 и 5.</div>
+            <div class="card"><h3>Графики</h3>Круговые диаграммы показывают распределение оценок по каждому предмету. Столбчатые диаграммы выводят средние баллы отдельно для каждого класса.</div>
+        </div>
+    </div>
+
+    <!-- 6. О разработчике -->
+    <div id="t6" class="tab-content">
+        <h2>О разработчике</h2>
+        <div class="card" style="max-width:500px; margin-top:16px;">
+            <div class="about-flex">
+                <div class="about-img">
+                    <img src="avatar.jpg" alt="Фото разработчика">
+                </div>
+                <div>
+                    <h3 style="margin:0 0 8px 0; color:#2563eb;">[Вдовин Роман Алексеевич]</h3>
+                    <p><strong>Группа:</strong> [БС-304]</p>
+                    <p><strong>Email:</strong> [roft.911@yandex.ru]</p>
+                    <p><strong>Учебное заведение:</strong> СибГУТИ</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // Вспомогательная функция для кнопки Очистить (Загрузка)
+        function clearUpload() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('previewBody').innerHTML = '<tr><td colspan="10" style="color:#94a3b8; text-align:center; padding:20px;">Загрузите файл для просмотра данных</td></tr>';
+            students = [];
+        }
+    </script>
+</body>
+</html>
